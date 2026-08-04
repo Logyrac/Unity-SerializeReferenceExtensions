@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 using UnityEngine;
@@ -117,11 +118,36 @@ namespace MackySoft.SerializeReferenceExtensions.Editor
                             childPosition.y += EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
                             foreach (SerializedProperty childProperty in property.GetChildProperties())
                             {
-                                float height = EditorGUI.GetPropertyHeight(childProperty, new GUIContent(childProperty.displayName, childProperty.tooltip), true);
-                                childPosition.height = height;
-                                EditorGUI.PropertyField(childPosition, childProperty, true);
+                                PropertyDrawer childDrawer = GetCustomPropertyDrawer(childProperty);
+                                GUIContent childLabel = new GUIContent(childProperty.displayName, childProperty.tooltip);
+                                if (childDrawer != null)
+                                {
+                                    float height = childDrawer.GetPropertyHeight(childProperty, GUIContent.none);
+                                    childPosition.height = height;
 
-                                childPosition.y += height + EditorGUIUtility.standardVerticalSpacing;
+                                    if (height > 22f)
+                                    {
+                                        Rect labelRect = new Rect(childPosition.x, childPosition.y, childPosition.width, 18f);
+                                        EditorGUI.LabelField(labelRect, childLabel);
+                                        
+                                        childDrawer.OnGUI(childPosition, childProperty, GUIContent.none);
+                                    }
+                                    else
+                                    {
+                                        Rect controlRect = EditorGUI.PrefixLabel(childPosition, childLabel);
+                                        childDrawer.OnGUI(controlRect, childProperty, GUIContent.none);
+                                    }
+                                    
+                                    childPosition.y += height;
+                                }
+                                else
+                                {
+                                    float height = EditorGUI.GetPropertyHeight(childProperty, childLabel, true);
+                                    childPosition.height = height;
+                                    EditorGUI.PropertyField(childPosition, childProperty, true);
+
+                                    childPosition.y += height + EditorGUIUtility.standardVerticalSpacing;
+                                }
                             }
                         }
                     }
@@ -135,12 +161,18 @@ namespace MackySoft.SerializeReferenceExtensions.Editor
             EditorGUI.EndProperty();
         }
 
+
         private PropertyDrawer GetCustomPropertyDrawer (SerializedProperty property)
         {
-            Type propertyType = ManagedReferenceUtility.GetType(property.managedReferenceFullTypename);
-            if (propertyType != null && PropertyDrawerCache.TryGetPropertyDrawer(propertyType, out PropertyDrawer drawer))
+            // Unity will use drawers from attributes before drawers for the property type
+            if (PropertyDrawerCache.TryGetAttributeDrawer(property, out PropertyDrawer attributeDrawer))
             {
-                return drawer;
+                return attributeDrawer;
+            }
+
+            if (PropertyDrawerCache.TryGetPropertyDrawer(property, out PropertyDrawer propertyDrawer))
+            {
+                return propertyDrawer;
             }
             return null;
         }

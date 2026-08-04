@@ -52,9 +52,25 @@ public class Banana : Food
     }
 }
 
+
+[Serializable]
+public class Pear : Food
+{
+    [SerializeField]
+    [TextArea]
+    private string variety;
+    public Pear () 
+    {
+        name = "Pear";
+    }
+}
+
+
 public class Example : MonoBehaviour
 {
 
+    [SerializeField, TextArea]
+    public string test;
     [SerializeReference]
     public Food food1 = new Apple();
 
@@ -73,7 +89,9 @@ public class Example : MonoBehaviour
     // UseToStringAsLabel support on UNITY_2021_3_OR_NEWER
     [SerializeReference, SubclassSelector(UseToStringAsLabel = true)]
     public Food foodThree = new Grape();
-
+    
+    
+    
     [SerializeReference]
     public List<Food> foodsOne = new List<Food>
     {
